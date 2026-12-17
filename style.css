@@ -1,0 +1,516 @@
+@font-face{
+  font-family:"WenKai";
+  src:url("fonts/wenkai.woff2") format("woff2");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:"SongTi";
+  src:url("fonts/songti.woff2") format("woff2");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+
+:root{
+  --night:     #0f0e0b;
+  --night-2:   #14110d;
+  --ash:       #e2d8c2;
+  --ash-dim:   #9d9482;
+  --paper:     #e9e2d1;
+  --ink:       #2a251e;
+  --ink-soft:  #5b5548;
+  --ink-faint: #8d8574;
+  --line:      #b7ad99;
+  --line-soft: #cdc4b0;
+  --seal:      #8f3a2c;
+  --wen: "WenKai","Noto Serif CJK SC","Source Han Serif SC",serif;
+  --song: "SongTi","Noto Serif CJK SC","Source Han Serif SC",serif;
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{height:100%}
+body{
+  margin:0;
+  background:#0a0907;
+  color:var(--ash);
+  font-family:var(--song);
+  line-height:1.8;
+  -webkit-text-size-adjust:100%;
+}
+
+.app{
+  position:relative;
+  width:100%;
+  max-width:min(720px,50vh);
+  margin:0 auto;
+  min-height:100dvh;
+  background:var(--night);
+}
+
+/* 纸纹（夜色里很轻） */
+.grain{
+  position:fixed;inset:0;
+  pointer-events:none;
+  z-index:60;
+  opacity:.28;
+  mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.78 0 0 0 0 0.62 0 0 0 0.4 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.stage{position:relative}
+.scene-wrap{position:relative}
+
+.plot{
+  width:100%;
+  height:auto;
+  display:block;
+  background:#0d0c09;
+  touch-action:manipulation;
+  overflow:visible;
+  animation:scenein 1.6s ease both;
+}
+.plot.to-door{touch-action:none}
+.plot.placing{cursor:crosshair}
+@keyframes scenein{
+  from{opacity:0}
+  to{opacity:1}
+}
+
+.fog,.vignette{
+  position:absolute;inset:0;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity 2.4s ease;
+}
+.fog{
+  background:
+    linear-gradient(180deg,rgba(90,80,62,.10),rgba(90,80,62,0) 55%),
+    radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 30%,rgba(0,0,0,.48) 100%);
+}
+.vignette{
+  background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 50%,rgba(0,0,0,.62) 100%);
+}
+.scene-wrap.plucked .fog{opacity:1}
+.scene-wrap.plucked .vignette{opacity:.9;animation:heartbeat 3.6s ease-in-out infinite}
+@keyframes heartbeat{
+  0%,100%{opacity:.55}
+  50%{opacity:1}
+}
+
+.finger{
+  position:fixed;
+  width:24px;height:24px;
+  margin:-12px 0 0 -12px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(255,232,170,.9),rgba(255,232,170,0) 70%);
+  pointer-events:none;
+  z-index:55;
+  opacity:0;
+  transition:opacity .3s ease;
+}
+.finger.on{opacity:.85}
+
+/* 场景里的字：没有框，像写在夜色上 */
+.speech,.sense{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  max-width:86%;
+  padding:6px 14px;
+  background:rgba(12,11,8,.72);
+  border:1px solid rgba(210,196,170,.22);
+  color:#e6dcc6;
+  font-size:15px;
+  line-height:1.7;
+  letter-spacing:.04em;
+  z-index:4;
+  text-align:center;
+  white-space:nowrap;
+  animation:lin 1.4s ease both;
+}
+.speech{top:24%}
+.sense{bottom:16%;font-size:13.5px;color:#c9bfa9}
+@keyframes lin{
+  from{opacity:0;transform:translateX(-50%) translateY(6px)}
+  to{opacity:1;transform:translateX(-50%) translateY(0)}
+}
+
+.timer{
+  position:absolute;
+  right:16px;top:calc(20px + env(safe-area-inset-top));
+  font-family:var(--wen);
+  font-size:20px;
+  letter-spacing:.12em;
+  color:#e6dcc6;
+  opacity:.85;
+  z-index:4;
+  text-shadow:0 1px 8px rgba(0,0,0,.8);
+}
+
+.line{display:none}
+
+/* ---------- SVG 元素 ---------- */
+.scene-title{
+  font-family:var(--wen);
+  font-size:44px;
+  fill:#e3d9c3;
+  letter-spacing:.14em;
+  opacity:.92;
+}
+.scene-sub{
+  font-family:var(--wen);
+  font-size:12px;
+  fill:#9c9280;
+  letter-spacing:.46em;
+}
+.scene-seal rect{fill:var(--seal)}
+.scene-seal text{
+  fill:#f2e9d6;
+  font-family:var(--wen);
+  font-size:17px;
+  letter-spacing:0;
+}
+
+.fragment{cursor:pointer;transition:transform .5s ease}
+.plot.dragging .fragment{transition:none}
+.frag-glow{opacity:.8;animation:breathe 4.6s ease-in-out infinite}
+.fragment.lit .frag-glow{opacity:1;animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{
+  0%,100%{opacity:.5}
+  50%{opacity:1}
+}
+
+#wall{transition:transform 1.2s ease,opacity 1.2s ease}
+#wall.sunk{transform:translateY(26px);opacity:.06}
+#wallHit{cursor:pointer}
+
+.artist{opacity:0;transition:opacity 2.6s ease}
+.artist.show{opacity:.62}
+#artistHead{transition:transform .5s ease}
+.artist.look #artistHead{transform:translateY(-4px)}
+
+#stove, #table{transform-box:view-box;transform-origin:0 0}
+#lamp{cursor:pointer;transition:transform .8s ease}
+#lamp > circle{animation:lampflick 3.2s ease-in-out infinite}
+@keyframes lampflick{
+  0%,100%{opacity:.75}
+  50%{opacity:1}
+}
+
+
+.blocks{pointer-events:none}
+.block{opacity:0;transition:transform 1.3s ease,opacity 1.3s ease}
+.blocks.active .block{opacity:1}
+.block.sunk{transform:translateY(36px)}
+.blocks.active .block.sunk{opacity:.12}
+
+.door-light{opacity:0;transition:opacity 1.2s ease}
+.plot.to-door .door-light{opacity:.5;animation:doorpulse 2.6s ease-in-out infinite}
+@keyframes doorpulse{
+  0%,100%{opacity:.22}
+  50%{opacity:.72}
+}
+
+.door-label{
+  font-family:var(--wen);
+  font-size:10px;
+  fill:#b3a98f;
+  letter-spacing:.06em;
+}
+
+/* ---------- 预制件栏 / 操作（固定在夜色底部，不加框） ---------- */
+.tray{
+  position:fixed;
+  left:0;right:0;
+  bottom:calc(94px + env(safe-area-inset-bottom));
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:10px;
+  z-index:8;
+  padding:0 16px;
+  pointer-events:none;
+}
+.tray-item{
+  pointer-events:auto;
+  font-family:var(--wen);
+  font-size:14px;
+  color:#ddd4bf;
+  background:rgba(16,14,10,.78);
+  border:1px solid rgba(210,196,170,.32);
+  padding:8px 18px;
+  border-radius:2px;
+  cursor:pointer;
+  letter-spacing:.14em;
+}
+.tray-item.sel{background:var(--seal);border-color:var(--seal);color:#f4ecda}
+.tray-item.done{opacity:.35;text-decoration:line-through}
+
+.actions{
+  position:fixed;
+  left:0;right:0;
+  bottom:calc(22px + env(safe-area-inset-bottom));
+  display:flex;
+  gap:14px;
+  justify-content:center;
+  align-items:center;
+  z-index:8;
+  pointer-events:none;
+}
+.actions .btn{pointer-events:auto}
+.btn{
+  font-family:var(--wen);
+  font-size:14px;
+  color:#e4dac4;
+  background:rgba(16,14,10,.6);
+  border:1px solid rgba(210,196,170,.4);
+  border-radius:2px;
+  padding:9px 22px;
+  cursor:pointer;
+  letter-spacing:.14em;
+  transition:background .15s ease,color .15s ease;
+}
+.btn:hover:not(:disabled){background:rgba(210,196,170,.12)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.primary{background:var(--seal);color:#f4ecda;border-color:var(--seal)}
+.btn.primary:hover:not(:disabled){background:#7d3125}
+#pluck{
+  width:62px;height:62px;
+  padding:0;
+  border-radius:50%;
+  font-size:20px;
+  letter-spacing:.02em;
+  box-shadow:0 6px 18px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,240,220,.16);
+}
+
+/* ---------- 卡片：暗里浮出来的一页纸 ---------- */
+.card{
+  position:fixed;
+  inset:0;
+  margin:auto;
+  width:min(92vw,520px);
+  max-height:86dvh;
+  overflow:auto;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(255,252,240,.45),rgba(255,252,240,0) 60%),
+    var(--paper);
+  color:var(--ink);
+  border:1px solid var(--line);
+  box-shadow:0 30px 80px rgba(0,0,0,.65);
+  padding:28px 26px 22px;
+  z-index:20;
+  animation:cardin .5s ease both;
+}
+.card::before{
+  content:"";
+  position:absolute;
+  inset:7px;
+  border:1px solid var(--line-soft);
+  pointer-events:none;
+}
+@keyframes cardin{
+  from{opacity:0;transform:translateY(16px) scale(.98)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+
+.card-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid var(--line-soft);
+  padding-bottom:12px;
+  margin-bottom:16px;
+}
+.card-kicker{
+  font-family:var(--wen);
+  font-size:11px;
+  letter-spacing:.26em;
+  color:var(--ink-faint);
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+.card-kicker::before{
+  content:"碎";
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:20px;height:20px;
+  background:var(--seal);
+  color:#f4ecda;
+  font-size:11px;
+  letter-spacing:0;
+  transform:rotate(-2deg);
+}
+.card-close{
+  border:0;background:none;
+  font-size:22px;line-height:1;
+  color:var(--ink-faint);
+  cursor:pointer;
+  padding:2px 4px;
+}
+.card-close:hover{color:var(--ink)}
+
+.card-title{
+  font-family:var(--wen);
+  font-size:26px;
+  line-height:1.4;
+  margin:0 0 4px;
+  font-weight:400;
+  letter-spacing:.06em;
+}
+.card-meta{
+  margin:0 0 18px;
+  font-family:var(--wen);
+  font-size:12.5px;
+  color:var(--ink-faint);
+  letter-spacing:.1em;
+}
+.card-body p{
+  margin:0 0 1em;
+  font-size:16.5px;
+  line-height:2;
+  text-align:justify;
+  animation:pfade .5s ease both;
+}
+.card-body p:last-child{margin-bottom:0}
+@keyframes pfade{
+  from{opacity:0;transform:translateY(4px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.card-foot{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:22px;
+  padding-top:14px;
+  border-top:1px solid var(--line-soft);
+}
+.card-pos{
+  font-family:var(--wen);
+  font-size:11.5px;
+  color:var(--ink-faint);
+  letter-spacing:.12em;
+}
+.card .btn{
+  font-family:var(--wen);
+  color:var(--ink);
+  background:none;
+  border:1px solid var(--line);
+  padding:7px 16px;
+  font-size:13px;
+}
+.card .btn.linkbtn{
+  border:none;
+  background:none;
+  padding:6px 4px;
+  color:var(--ink-soft);
+  text-decoration:underline;
+  text-underline-offset:4px;
+  text-decoration-color:var(--line);
+}
+.card .btn:hover:not(:disabled){background:rgba(90,80,60,.07)}
+.card .btn.primary{background:var(--seal);color:#f4ecda;border-color:var(--seal)}
+
+/* 起名卡 / 结算卡 */
+.namecard{
+  width:min(88vw,380px);
+  height:fit-content;
+  padding:34px 28px 26px;
+  text-align:center;
+}
+.name-line{
+  font-family:var(--wen);
+  margin:0 0 22px;
+  font-size:19px;
+  letter-spacing:.05em;
+}
+.namecard input{
+  width:100%;
+  padding:8px 10px;
+  font-family:var(--wen);
+  font-size:20px;
+  color:var(--ink);
+  background:transparent;
+  border:none;
+  border-bottom:1px solid var(--line);
+  outline:none;
+  text-align:center;
+  letter-spacing:.08em;
+}
+.namecard input::placeholder{font-family:var(--wen);font-size:13px;color:var(--ink-faint);letter-spacing:.08em}
+.namecard input:focus{border-bottom-color:var(--ink-soft)}
+.name-btns{display:flex;gap:16px;justify-content:center;align-items:center;margin-top:22px}
+
+.settle{
+  width:min(88vw,420px);
+  height:fit-content;
+  text-align:center;
+  padding:34px 28px 28px;
+}
+.settle-kicker{
+  font-family:var(--wen);
+  margin:0 0 4px;
+  font-size:10.5px;
+  letter-spacing:.28em;
+  color:var(--ink-faint);
+}
+.settle-title{
+  font-family:var(--wen);
+  margin:0 0 14px;
+  font-size:26px;
+  font-weight:400;
+  letter-spacing:.08em;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.settle-title.ws{
+  display:inline-block;
+  min-width:5em;
+  min-height:1.25em;
+  border-bottom:1px dashed var(--ink-faint);
+  margin-bottom:10px;
+}
+.settle-stamp{
+  margin:14px 0 4px;
+  font-family:var(--wen);
+  font-size:12px;
+  letter-spacing:.1em;
+  color:var(--seal);
+}
+.settle-shell{
+  margin:0 0 4px;
+  font-family:var(--wen);
+  font-size:12px;
+  letter-spacing:.1em;
+  color:var(--ink-faint);
+}
+.settle-glory{
+  margin:0 0 18px;
+  font-family:var(--wen);
+  font-size:12px;
+  letter-spacing:.1em;
+  color:var(--ink-faint);
+}
+.settle-close{
+  margin:0 0 22px;
+  font-family:var(--wen);
+  font-size:20px;
+  letter-spacing:.12em;
+}
+
+@media (max-width:420px){
+  .card{width:100vw;max-width:none;left:0;right:0;bottom:0;top:auto;margin:0;
+        max-height:88dvh;border-left:0;border-right:0;border-bottom:0}
+  .namecard,.settle{top:0;bottom:0;margin:auto;max-height:fit-content;
+        border-left:1px solid var(--line);border-right:1px solid var(--line)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .plot,.card,.card-body p,.speech,.sense,.frag-glow,#lamp > circle{animation:none}
+}
