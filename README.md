@@ -1,5 +1,7 @@
 # 贰拾茶肆 · 一角（网页切片）
 
+在线地址：https://huangzihan-games.github.io/memory-special-zone/
+
 《穿越者：记忆特区》垂直切片的网页白盒：捡起一块记忆碎片，拨动齿轮，为它搭一个家，见证，然后在崩塌前把它送到记忆档案馆门口。
 
 纯静态页面，无后端、无数据库；字体与正文都在文件里。打开 `index.html` 即可。
@@ -13,4 +15,4 @@
 
 ## 目录
 - `index.html` / `style.css` / `app.js` / `fonts/` / `data/taoshu.txt`
-- 文件夹版与单文件版同源；单文件版在本地 `记忆特区_网页版_单文件_v17.html`。
+
