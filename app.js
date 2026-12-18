@@ -51,6 +51,148 @@
   var settleClosing= $('#settleClosing');
   var againBtn     = $('#againBtn');
 
+
+  // ---------- 程序化声音（Web Audio，无外部素材）----------
+  // 只用振荡器和白噪声合成：低频压迫、心跳、雾中脚步、灯芯轻响、崩塌闷响。
+  var Sfx = (function () {
+    var ctx = null, master = null, noiseBuf = null, amb = null, rumble = null, muted = false;
+
+    function ensure() {
+      if (ctx) return ctx;
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      try { ctx = new C(); } catch (e) { ctx = null; return null; }
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : 0.5;
+      master.connect(ctx.destination);
+      var len = Math.floor(ctx.sampleRate * 2);
+      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      return ctx;
+    }
+    function unlock() {
+      var c = ensure();
+      if (c && c.state === 'suspended') { try { c.resume(); } catch (e) {} }
+    }
+    function setMuted(m) {
+      muted = !!m;
+      if (master) master.gain.value = muted ? 0 : 0.5;
+    }
+    function isMuted() { return muted; }
+    function toggle() { setMuted(!muted); return muted; }
+
+    function blip(freq, dur, peak, type) {
+      var c = ensure();
+      if (!c || muted) return;
+      var t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(master);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    }
+    function nburst(dur, peak, hz) {
+      var c = ensure();
+      if (!c || muted) return;
+      var t = c.currentTime, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = noiseBuf; src.loop = true;
+      f.type = 'bandpass'; f.frequency.value = hz || 800; f.Q.value = 0.8;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.035);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f).connect(g).connect(master);
+      src.start(t);
+      src.stop(t + dur + 0.05);
+    }
+
+    function paper() { nburst(0.22, 0.06, 2600); }
+    function gear() { blip(58, 0.42, 0.28, 'sine'); nburst(0.5, 0.12, 820); blip(174, 0.2, 0.08, 'triangle'); }
+    function step() { nburst(0.16, 0.07, 260); blip(64, 0.14, 0.1, 'sine'); }
+    function place() { blip(74, 0.16, 0.15, 'sine'); nburst(0.1, 0.05, 520); }
+    function stamp() { blip(46, 0.36, 0.24, 'sine'); nburst(0.12, 0.05, 220); }
+    function tick() { blip(980, 0.12, 0.04, 'sine'); }
+
+    function startAmbient() {
+      var c = ensure();
+      if (!c || amb) return;
+      var t = c.currentTime;
+      var dg = c.createGain();
+      dg.gain.setValueAtTime(0.0001, t);
+      dg.gain.linearRampToValueAtTime(0.045, t + 3.5);
+      dg.connect(master);
+      var o1 = c.createOscillator(), o2 = c.createOscillator();
+      o1.type = 'sine'; o1.frequency.value = 55;
+      o2.type = 'sine'; o2.frequency.value = 82.5;
+      o1.connect(dg); o2.connect(dg); o1.start(); o2.start();
+
+      var wg = c.createGain();
+      wg.gain.setValueAtTime(0.0001, t);
+      wg.gain.linearRampToValueAtTime(0.028, t + 4);
+      wg.connect(master);
+      var ws = c.createBufferSource();
+      ws.buffer = noiseBuf; ws.loop = true;
+      var wf = c.createBiquadFilter();
+      wf.type = 'lowpass'; wf.frequency.value = 260;
+      ws.connect(wf).connect(wg); ws.start();
+
+      var timer = setInterval(function () {
+        if (muted) return;
+        blip(56, 0.18, 0.2, 'sine');
+        setTimeout(function () { blip(50, 0.16, 0.13, 'sine'); }, 190);
+      }, 2600);
+
+      amb = { dg: dg, wg: wg, o1: o1, o2: o2, ws: ws, timer: timer };
+    }
+
+    function startRumble() {
+      var c = ensure();
+      if (!c || rumble) return;
+      var t = c.currentTime;
+      var src = c.createBufferSource();
+      src.buffer = noiseBuf; src.loop = true;
+      var f = c.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 55;
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.32, t + 4);
+      src.connect(f).connect(g).connect(master);
+      src.start();
+      rumble = { src: src, g: g };
+    }
+    function stopRumble() {
+      if (!rumble) return;
+      try {
+        rumble.g.gain.cancelScheduledValues(ctx.currentTime);
+        rumble.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4);
+        rumble.src.stop(ctx.currentTime + 1.5);
+      } catch (e) {}
+      rumble = null;
+    }
+    function boom() { blip(34, 1.5, 0.45, 'sine'); blip(48, 1.1, 0.25, 'triangle'); nburst(1.4, 0.3, 180); }
+    function finish() {
+      if (amb) {
+        clearInterval(amb.timer);
+        try {
+          amb.dg.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.8);
+          amb.wg.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.8);
+        } catch (e) {}
+        amb = null;
+      }
+      stopRumble();
+    }
+
+    return {
+      unlock: unlock, setMuted: setMuted, isMuted: isMuted, toggle: toggle,
+      paper: paper, gear: gear, step: step, place: place, stamp: stamp, tick: tick,
+      startAmbient: startAmbient, startRumble: startRumble, stopRumble: stopRumble,
+      boom: boom, finish: finish
+    };
+  })();
+
   // ---------- 状态 ----------
   var S = {
     act: 0,
@@ -178,6 +320,7 @@
   }
 
   function renderPage() {
+    Sfx.paper();
     cardBody.innerHTML = '';
     var p = document.createElement('p');
     p.textContent = pages[page] || '';
@@ -200,6 +343,8 @@
 
   // ---------- 第二幕：拨动 ----------
   function pluck() {
+    Sfx.gear();
+    Sfx.startAmbient();
     pluckBtn.hidden = true;
     setAct(2);
     sceneWrap.classList.add('plucked');
@@ -220,6 +365,7 @@
     if (S.act < 2 || isHidden(wall) || S.wallCollapsed) return;
     if (!S.artistSeen) {
       S.artistSeen = true;
+      Sfx.step();
       artist.classList.add('show');
       artist.classList.add('look');
       setTimeout(function () { artist.classList.remove('look'); }, 2000);
@@ -270,6 +416,7 @@
   function place(item, pt) {
     if (S.placed[item]) return;
     var p = clampPlace(pt || { x: 200, y: 640 });
+    Sfx.place();
     S.placed[item] = true;
     var btn = tray.querySelector('[data-item="' + item + '"]');
     if (btn) btn.classList.add('done');
@@ -330,6 +477,7 @@
 
     S.dateStr = today();
     S.shell = String(1000 + Math.floor(Math.random() * 9000));
+    Sfx.stamp();
 
     show(shellEl);
 
@@ -358,12 +506,14 @@
     timerEl.hidden = false;
     timerEl.textContent = '1:00';
     blocks.classList.add('active');
+    Sfx.startRumble();
     S.collapse = { start: Date.now(), duration: 60000, timerId: 0 };
     tick();
     S.collapse.timerId = setInterval(tick, 100);
   }
 
   function collapseWall() {
+    Sfx.boom();
     S.wallCollapsed = true;
     wall.classList.add('sunk');
     if (!S.lampTaken) hide(lamp);
@@ -399,6 +549,7 @@
   }
 
   function fail() {
+    Sfx.stopRumble();
     if (S.collapse) {
       clearInterval(S.collapse.timerId);
       S.collapse = null;
@@ -436,6 +587,7 @@
     }
     if (remain <= 30 && !S.hinted30) {
       S.hinted30 = true;
+      Sfx.tick();
       flash('它还来得及。', 2400);
     }
     if (remain <= 0) fail();
@@ -546,6 +698,23 @@
     }
     if (ev.key === 'Escape') closeCard(false);
   });
+
+  // 声音开关（第一次点屏幕时解锁浏览器音频）
+  document.addEventListener('pointerdown', function () { Sfx.unlock(); }, { passive: true });
+  var soundToggle = $('#soundToggle');
+  try { if (window.localStorage.getItem('sfx') === '0') Sfx.setMuted(true); } catch (e) {}
+  function syncSoundBtn() {
+    soundToggle.textContent = Sfx.isMuted() ? '静' : '声';
+    soundToggle.classList.toggle('off', Sfx.isMuted());
+  }
+  if (soundToggle) {
+    syncSoundBtn();
+    soundToggle.addEventListener('click', function () {
+      var m = Sfx.toggle();
+      syncSoundBtn();
+      try { window.localStorage.setItem('sfx', m ? '0' : '1'); } catch (e) {}
+    });
+  }
 
   // 初始
   setAct(0);

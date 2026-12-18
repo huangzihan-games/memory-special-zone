@@ -261,6 +261,24 @@ body{
   pointer-events:none;
 }
 .actions .btn{pointer-events:auto}
+.sound-toggle{
+  position:fixed;
+  left:14px;
+  bottom:calc(20px + env(safe-area-inset-bottom));
+  z-index:9;
+  width:30px;height:30px;
+  padding:0;
+  border-radius:50%;
+  background:rgba(16,14,10,.55);
+  border:1px solid rgba(210,196,170,.28);
+  color:#cfc5ad;
+  font-family:var(--wen);
+  font-size:12px;
+  line-height:1;
+  opacity:.6;
+  cursor:pointer;
+}
+.sound-toggle.off{opacity:.3;text-decoration:line-through}
 .btn{
   font-family:var(--wen);
   font-size:14px;
